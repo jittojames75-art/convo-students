@@ -13,7 +13,8 @@ class OrganizationSerializer(serializers.ModelSerializer):
         fields = [
             'id', 'name', 'org_number', 'legal_name', 'cin_number', 
             'tax_id', 'email', 'phone', 'address', 'currency', 
-            'currency_code', 'created_at', 'updated_at', 'members_count'
+            'currency_code', 'subname', 'tagline', 'website', 'customizations',
+            'created_at', 'updated_at', 'members_count'
         ]
         read_only_fields = ['id', 'created_at', 'updated_at', 'members_count']
 

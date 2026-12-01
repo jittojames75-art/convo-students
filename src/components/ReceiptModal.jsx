@@ -3,7 +3,7 @@ import { useAcademy } from '../context/AcademyContext';
 import { Printer, Download, CheckCircle2, X, ShieldCheck, FileText } from 'lucide-react';
 
 export default function ReceiptModal() {
-  const { isReceiptModalOpen, setIsReceiptModalOpen, activeReceiptData, openInvoice, settings } = useAcademy();
+  const { isReceiptModalOpen, setIsReceiptModalOpen, activeReceiptData, openInvoice, settings, companyLogo } = useAcademy();
 
   if (!isReceiptModalOpen || !activeReceiptData) return null;
 
@@ -66,12 +66,12 @@ export default function ReceiptModal() {
             <div className="space-y-1">
               <div className="flex flex-col">
                 <img 
-                  src="/assets/convosis-logo-full.png" 
-                  alt="CONVOSIS" 
+                  src={companyLogo || '/assets/convosis-logo-full.png'} 
+                  alt={settings.shortName || 'CONVOSIS'} 
                   className="h-8 w-auto object-contain mix-blend-multiply" 
                 />
                 <span className="text-[11px] font-bold text-slate-800 leading-tight mt-0.5">
-                  Convosis Technologies Private Limited
+                  {settings.name || 'Convosis Technologies Private Limited'}
                 </span>
               </div>
               <div className="text-[10px] text-slate-500 max-w-xs leading-relaxed">
@@ -165,7 +165,7 @@ export default function ReceiptModal() {
               <ShieldCheck className="w-5 h-5 text-emerald-600 shrink-0" />
               <div>
                 <div className="font-bold uppercase tracking-wider">Authorized Digital Receipt</div>
-                <div className="text-emerald-700/80">Convosis Technologies Private Limited</div>
+                <div className="text-emerald-700/80">{settings.name || 'Convosis Technologies Private Limited'}</div>
               </div>
             </div>
 
@@ -181,7 +181,7 @@ export default function ReceiptModal() {
 
           {/* Footer Notice */}
           <div className="text-[9px] text-slate-400 text-center border-t border-slate-100 pt-3">
-            This is an electronically generated GST tax receipt and requires no physical seal. Official receipt of Convosis Technologies Private Limited.
+            This is an electronically generated GST tax receipt and requires no physical seal. Official receipt of {settings.name || 'Convosis Technologies Private Limited'}.
           </div>
 
         </div>

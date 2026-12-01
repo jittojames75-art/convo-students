@@ -15,6 +15,10 @@ class Organization(models.Model):
     address = models.TextField(blank=True, default='Innovation Hub, Cyber City, Bangalore, India')
     currency = models.CharField(max_length=10, default='₹')
     currency_code = models.CharField(max_length=10, default='INR')
+    subname = models.CharField(max_length=255, blank=True, default='Technical Training & Internship Division')
+    tagline = models.CharField(max_length=255, blank=True, default='Bridging Industry & Engineering Excellence')
+    website = models.URLField(blank=True, default='https://convosis.com')
+    customizations = models.JSONField(default=dict, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

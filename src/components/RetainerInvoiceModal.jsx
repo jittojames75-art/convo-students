@@ -28,13 +28,14 @@ export default function RetainerInvoiceModal() {
     companySignature,
     updateCompanySignature,
     removeCompanySignature,
+    companyLogo,
     openFeeAdjustment,
     addToast
   } = useAcademy();
 
   const fileInputRef = useRef(null);
   const [isProcessingSig, setIsProcessingSig] = useState(false);
-  const [signatoryRole, setSignatoryRole] = useState('Authorised Signatory');
+  const [signatoryRole, setSignatoryRole] = useState(settings?.signatoryRole || 'Authorised Signatory');
   const [useBlankSignature, setUseBlankSignature] = useState(false);
 
   const [docType, setDocType] = useState('retainer'); // 'retainer' or 'tax'
@@ -319,25 +320,24 @@ export default function RetainerInvoiceModal() {
             <div className="space-y-1 max-w-sm">
               <div className="flex items-center gap-2">
                 <img 
-                  src="/assets/convosis-logo-full.png" 
-                  alt="CONVOSIS" 
+                  src={companyLogo || '/assets/convosis-logo-full.png'} 
+                  alt={settings?.shortName || 'CONVOSIS'} 
                   className="h-10 w-auto object-contain mix-blend-multiply"
                 />
               </div>
 
               <div className="pt-2 text-xs leading-tight">
                 <h2 className="font-extrabold text-[12px] tracking-tight text-slate-900 uppercase">
-                  CONVOSIS TECHNOLOGIES PRIVATE LIMITED
+                  {settings?.name || 'CONVOSIS TECHNOLOGIES PRIVATE LIMITED'}
                 </h2>
                 <p className="text-[11px] text-slate-600 mt-0.5 leading-snug">
-                  Technolodge Phase II, Anugraha Medical Complex Building,<br />
-                  Union Club Road, Kottayam, Kerala – 686003
+                  {settings?.address || 'Technolodge Phase II, Anugraha Medical Complex Building, Union Club Road, Kottayam, Kerala – 686003'}
                 </p>
                 <p className="text-[11px] font-bold text-slate-800 mt-1">
-                  GSTIN: <span className="font-mono font-normal">32AANCC9298C1ZE</span>
+                  GSTIN: <span className="font-mono font-normal">{settings?.taxId || settings?.gstin || '32AANCC9298C1ZE'}</span>
                 </p>
                 <p className="text-[11px] text-slate-600 mt-0.5">
-                  Email: info@convosis.com | Phone: +91 8943440266
+                  Email: {settings?.email || 'info@convosis.com'} | Phone: {settings?.phone || '+91 8943440266'}
                 </p>
               </div>
             </div>
@@ -751,7 +751,7 @@ export default function RetainerInvoiceModal() {
               )}
 
               <div className="text-xs font-bold text-slate-900 uppercase">
-                For CONVOSIS TECHNOLOGIES PRIVATE LIMITED
+                For {settings?.name || 'CONVOSIS TECHNOLOGIES PRIVATE LIMITED'}
               </div>
               <div className="text-[11px] text-slate-600">
                 {isEditing ? (
@@ -784,9 +784,20 @@ export default function RetainerInvoiceModal() {
             </div>
           </div>
 
+          {/* Optional Bank Details Strip if configured in Organization Settings */}
+          {(settings?.bankName || settings?.accountNumber) && !isBlank && (
+            <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-[10px] text-slate-700 flex flex-wrap gap-x-4 gap-y-1">
+              <span className="font-bold text-slate-900">Bank Settlement Details:</span>
+              {settings.bankName && <span>Bank: <strong>{settings.bankName}</strong></span>}
+              {settings.accountNumber && <span>A/C: <strong className="font-mono">{settings.accountNumber}</strong></span>}
+              {settings.ifscCode && <span>IFSC: <strong className="font-mono">{settings.ifscCode}</strong></span>}
+              {settings.upiId && <span>UPI: <strong className="font-mono">{settings.upiId}</strong></span>}
+            </div>
+          )}
+
           {/* Document Footer Bar */}
           <div className="pt-8 border-t border-slate-200 flex items-center justify-between text-[10px] text-slate-500 font-medium">
-            <span>CONVOSIS TECHNOLOGIES PRIVATE LIMITED</span>
+            <span className="uppercase">{settings?.name || 'CONVOSIS TECHNOLOGIES PRIVATE LIMITED'}</span>
             <span>{pageFooterLabel} | Page 1</span>
           </div>
 

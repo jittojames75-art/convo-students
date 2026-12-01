@@ -37,6 +37,10 @@ export const ConvosisApi = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(orgData)
     });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.org_number?.[0] || err.detail || 'Failed to update organization');
+    }
     return res.json();
   },
 
@@ -216,5 +220,53 @@ export const ConvosisApi = {
       headers: { 'Content-Type': 'application/json' }
     });
     return res.json();
+  },
+
+  // Student Feedback
+  async getFeedbacks() {
+    const res = await fetch(`${API_BASE_URL}/feedback/`);
+    if (!res.ok) throw new Error('Failed to fetch student feedback');
+    return res.json();
+  },
+
+  async createFeedback(payload) {
+    const res = await fetch(`${API_BASE_URL}/feedback/`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.detail || 'Failed to submit feedback');
+    }
+    return res.json();
+  },
+
+  async respondToFeedback(feedbackId, payload) {
+    const res = await fetch(`${API_BASE_URL}/feedback/${feedbackId}/respond/`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok) throw new Error('Failed to save feedback response');
+    return res.json();
+  },
+
+  async updateFeedback(feedbackId, payload) {
+    const res = await fetch(`${API_BASE_URL}/feedback/${feedbackId}/`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok) throw new Error('Failed to update feedback');
+    return res.json();
+  },
+
+  async deleteFeedback(feedbackId) {
+    const res = await fetch(`${API_BASE_URL}/feedback/${feedbackId}/`, {
+      method: 'DELETE'
+    });
+    if (!res.ok) throw new Error('Failed to delete feedback');
+    return true;
   }
 };

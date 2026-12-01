@@ -1,32 +1,41 @@
-# Dockerfile for Django backend
+# Dockerfile for Django + React (Vite) on Render
 FROM python:3.11-slim
 
-# Set environment variables
+# Install system dependencies and Node.js (v20)
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    libpq-dev \
+    gcc \
+    ca-certificates curl gnupg && \
+    curl -fsSL https://deb.nodesource.com/setup_20.x | bash - && \
+    apt-get install -y nodejs && \
+    rm -rf /var/lib/apt/lists/*
+
+# Set Python environment variables
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
-
-# Install system dependencies
-RUN apt-get update && apt-get install -y --no-install-recommends \
-        build-essential \
-        libpq-dev \
-        gcc \
-    && rm -rf /var/lib/apt/lists/*
 
 # Create work directory
 WORKDIR /app
 
-# Install Python dependencies
-COPY backend/requirements.txt .
+# Install Python dependencies (cached layer)
+COPY backend/requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Copy application code
-COPY backend/ .
+# Install Node dependencies (cached layer)
+COPY package.json package-lock.json ./
+RUN npm ci --only=production
 
-# Collect static files
-RUN python manage.py collectstatic --noinput
+# Copy application source code
+COPY backend/ ./backend/
+COPY src/ ./src/
+COPY public/ ./public/
+COPY entrypoint.sh ./
+RUN chmod +x entrypoint.sh
 
-# Expose port (Render sets $PORT env var)
+# Expose the port Render provides via $PORT
 EXPOSE $PORT
 
-# Start Gunicorn
-CMD gunicorn backend.wsgi:application --bind 0.0.0.0:$PORT
+# Use entrypoint to build frontend, run migrations, collect static, then start Gunicorn
+ENTRYPOINT ["./entrypoint.sh"]

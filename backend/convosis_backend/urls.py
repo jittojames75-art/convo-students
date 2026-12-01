@@ -7,7 +7,7 @@ from rest_framework import routers
 
 # Import ViewSets
 from apps.programs.views import ProgramViewSet, ModuleViewSet, SubModuleViewSet
-from apps.students.views import StudentViewSet, InstallmentViewSet, PaymentReceiptViewSet
+from apps.students.views import StudentViewSet, InstallmentViewSet, PaymentReceiptViewSet, StudentFeedbackViewSet
 from apps.attendance.views import AttendanceRecordViewSet
 from apps.communications.views import EmailTemplateViewSet, EmailLogViewSet, TriggerReminderAPIView
 from apps.core.views import UserViewSet, OrganizationViewSet, RegisterView, LoginView, AdminStatsView
@@ -20,6 +20,7 @@ router.register(r'submodules', SubModuleViewSet, basename='submodule')
 router.register(r'students', StudentViewSet, basename='student')
 router.register(r'installments', InstallmentViewSet, basename='installment')
 router.register(r'receipts', PaymentReceiptViewSet, basename='receipt')
+router.register(r'feedback', StudentFeedbackViewSet, basename='feedback')
 router.register(r'attendance', AttendanceRecordViewSet, basename='attendance')
 router.register(r'templates', EmailTemplateViewSet, basename='template')
 router.register(r'email-logs', EmailLogViewSet, basename='email-log')

@@ -128,13 +128,18 @@ export function AcademyProvider({ children }) {
       try {
         const parsed = JSON.parse(saved);
         return {
-          ...parsed,
+          id: 1,
           name: 'CONVOSIS TECHNOLOGIES PRIVATE LIMITED',
-          address: 'TechnolodgePhase II, AnugrahaMedicalComplexBuilding, Union Club Road, Kottayam, Kerala – 686003',
+          orgNumber: 'CV-ORG-2026',
+          cinNumber: 'U72900KA2026PTC184920',
           taxId: '32AANCC9298C1ZE',
           gstin: '32AANCC9298C1ZE',
           email: 'info@convosis.com',
-          phone: '+91 8943440266'
+          phone: '+91 8943440266',
+          address: 'TechnolodgePhase II, AnugrahaMedicalComplexBuilding, Union Club Road, Kottayam, Kerala – 686003',
+          currency: '₹',
+          currencyCode: 'INR',
+          ...parsed
         };
       } catch { }
     }
@@ -156,19 +161,55 @@ export function AcademyProvider({ children }) {
   const [settings, setSettings] = useState(() => {
     const saved = localStorage.getItem('nexus_settings');
     if (saved) {
-      const parsed = JSON.parse(saved);
-      return {
-        ...INITIAL_ACADEMY_SETTINGS,
-        ...parsed,
-        name: 'Convosis Technologies Private Limited',
-        orgNumber: parsed.orgNumber || 'CV-ORG-2026',
-        cinNumber: parsed.cinNumber || 'U72900KA2026PTC184920',
-        currency: parsed.currency || '₹',
-        currencyCode: parsed.currencyCode || 'INR'
-      };
+      try {
+        const parsed = JSON.parse(saved);
+        return {
+          ...INITIAL_ACADEMY_SETTINGS,
+          ...parsed,
+          orgNumber: parsed.orgNumber || 'CV-ORG-2026',
+          cinNumber: parsed.cinNumber || 'U72900KA2026PTC184920',
+          currency: parsed.currency || '₹',
+          currencyCode: parsed.currencyCode || 'INR'
+        };
+      } catch { }
     }
     return INITIAL_ACADEMY_SETTINGS;
   });
+
+  // Student Feedback State (persisted locally + synced with Django API)
+  const [studentFeedbacks, setStudentFeedbacks] = useState(() => {
+    const saved = localStorage.getItem('nexus_student_feedbacks');
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch { }
+    }
+    return [];
+  });
+  const [feedbackTargetStudent, setFeedbackTargetStudent] = useState(null);
+
+  // Company Custom Logo (Image Data URL)
+  const [companyLogo, setCompanyLogo] = useState(() => {
+    return localStorage.getItem('convosis_company_logo') || null;
+  });
+
+  const updateCompanyLogo = (dataUrl) => {
+    setCompanyLogo(dataUrl);
+    if (dataUrl) {
+      localStorage.setItem('convosis_company_logo', dataUrl);
+      addToast('Organization logo updated and applied across portal & invoices!', 'success');
+    } else {
+      localStorage.removeItem('convosis_company_logo');
+      addToast('Organization logo reset to default Convosis mark.', 'info');
+    }
+  };
+
+  const removeCompanyLogo = () => {
+    setCompanyLogo(null);
+    localStorage.removeItem('convosis_company_logo');
+    addToast('Organization logo reset to default.', 'info');
+  };
 
   // Company Authorised Signature (PDF/Image Data URL)
   const [companySignature, setCompanySignature] = useState(() => {
@@ -212,9 +253,10 @@ export function AcademyProvider({ children }) {
     const paidAmount = Number(student.paidAmount) || 0;
     const balanceDue = Number(student.remainingBalance) ?? Math.max(0, totalFee - paidAmount);
 
-    // Auto-generate official sequence number: CONV/26-27/003
+    // Auto-generate official sequence number using configured invoice prefix
     const numPart = student.id ? student.id.replace(/\D/g, '').slice(-3).padStart(3, '0') : '003';
-    const invoiceNumber = `CONV/26-27/${numPart}`;
+    const prefix = settings?.invoicePrefix || 'CONV/26-27/';
+    const invoiceNumber = `${prefix}${numPart}`;
 
     setActiveInvoiceData({
       invoiceNumber,
@@ -228,13 +270,13 @@ export function AcademyProvider({ children }) {
       programTitle: student.programTitle || 'Ethical hacking and Cybersecurity',
       programType: student.programType || 'internship',
       baseFee,
-      gstPercent: student.gstPercent || 18,
+      gstPercent: student.gstPercent || settings?.gstPercent || 18,
       gstAmount,
       totalFee,
       paidAmount,
       balanceDue,
-      paymentMethod: student.installments?.find(i => i.method)?.method || 'UPI(ID:628943139310)',
-      upiId: student.upiId || '628943139310',
+      paymentMethod: student.installments?.find(i => i.method)?.method || `UPI(ID:${settings?.upiId || '628943139310'})`,
+      upiId: student.upiId || settings?.upiId || '628943139310',
       studentObj: student
     });
     setIsInvoiceModalOpen(true);
@@ -340,8 +382,96 @@ export function AcademyProvider({ children }) {
   }, [organization]);
 
   useEffect(() => {
+    localStorage.setItem('nexus_student_feedbacks', JSON.stringify(studentFeedbacks));
+  }, [studentFeedbacks]);
+
+  useEffect(() => {
     localStorage.setItem('convosis_active_sessions', JSON.stringify(activeSessions));
   }, [activeSessions]);
+
+  // Normalize backend feedback shape to frontend camelCase
+  const mapBackendFeedback = (fb) => ({
+    id: fb.id,
+    studentId: fb.student || fb.student_ref || null,
+    studentName: fb.student_name || '',
+    studentEmail: fb.student_email || '',
+    programTitle: fb.program_title || '',
+    category: fb.category || 'general',
+    overallRating: Number(fb.overall_rating) || 5,
+    instructorRating: Number(fb.instructor_rating) || 5,
+    curriculumRating: Number(fb.curriculum_rating) || 5,
+    supportRating: Number(fb.support_rating) || 5,
+    title: fb.title || '',
+    comments: fb.comments || '',
+    suggestions: fb.suggestions || '',
+    sentiment: fb.sentiment || 'positive',
+    status: fb.status || 'new',
+    isAnonymous: Boolean(fb.is_anonymous),
+    adminResponse: fb.admin_response || '',
+    respondedBy: fb.responded_by || '',
+    respondedAt: fb.responded_at || null,
+    createdAt: fb.created_at || new Date().toISOString()
+  });
+
+  const refreshFeedbacks = async () => {
+    try {
+      const data = await ConvosisApi.getFeedbacks();
+      if (Array.isArray(data)) {
+        setStudentFeedbacks(data.map(mapBackendFeedback));
+      }
+    } catch {
+      // Keep local storage feedbacks if offline
+    }
+  };
+
+  useEffect(() => {
+    refreshFeedbacks();
+    ConvosisApi.getOrganization()
+      .then((org) => {
+        if (!org) return;
+        const custom = org.customizations || {};
+        setOrganization((prev) => ({
+          ...prev,
+          id: org.id || prev.id,
+          name: org.name || prev.name,
+          orgNumber: org.org_number || prev.orgNumber,
+          cinNumber: org.cin_number || prev.cinNumber,
+          taxId: org.tax_id || prev.taxId,
+          gstin: org.tax_id || prev.gstin,
+          email: org.email || prev.email,
+          phone: org.phone || prev.phone,
+          address: org.address || prev.address,
+          currency: org.currency || prev.currency,
+          currencyCode: org.currency_code || prev.currencyCode,
+          subname: org.subname || prev.subname,
+          tagline: org.tagline || prev.tagline,
+          website: org.website || prev.website,
+          customizations: custom
+        }));
+        if (Object.keys(custom).length > 0 || org.name) {
+          setSettings((prev) => ({
+            ...prev,
+            ...custom,
+            name: org.name || prev.name,
+            orgNumber: org.org_number || prev.orgNumber,
+            cinNumber: org.cin_number || prev.cinNumber,
+            taxId: org.tax_id || prev.taxId,
+            gstin: org.tax_id || prev.gstin,
+            email: org.email || prev.email,
+            phone: org.phone || prev.phone,
+            address: org.address || prev.address,
+            currency: org.currency || prev.currency,
+            currencyCode: org.currency_code || prev.currencyCode,
+            subname: org.subname || prev.subname,
+            tagline: org.tagline || prev.tagline,
+            website: org.website || prev.website
+          }));
+        }
+      })
+      .catch(() => {
+        // Offline / local fallback
+      });
+  }, []);
 
   // Auth methods & user directory
   const refreshUsers = async () => {
@@ -1029,12 +1159,13 @@ export function AcademyProvider({ children }) {
     addToast(`Automated reminders dispatched to ${overdueOrPending.length} students.`, 'success');
   };
 
-  // Bulk send attendance warnings to students < 75%
+  // Bulk send attendance warnings to students below configured threshold
   const bulkSendAttendanceWarnings = () => {
-    const lowAttendanceStudents = students.filter((s) => s.attendanceStats.percentage < 75);
+    const threshold = Number(settings.minAttendanceThreshold) || 75;
+    const lowAttendanceStudents = students.filter((s) => s.attendanceStats.percentage < threshold);
 
     if (lowAttendanceStudents.length === 0) {
-      addToast('All students currently have >= 75% attendance! No warnings needed.', 'info');
+      addToast(`All students currently have >= ${threshold}% attendance! No warnings needed.`, 'info');
       return;
     }
 
@@ -1044,7 +1175,7 @@ export function AcademyProvider({ children }) {
       sendAutomatedEmail({
         student,
         template: warningTemplate,
-        triggerSource: 'Automated Threshold: Attendance < 75%'
+        triggerSource: `Automated Threshold: Attendance < ${threshold}%`
       });
     });
 
@@ -1288,6 +1419,173 @@ export function AcademyProvider({ children }) {
     addToast('Sub-module topic removed.', 'info');
   };
 
+  // Save full Organization Settings + sync to Django backend
+  const saveOrganizationSettings = async (updatedForm) => {
+    if (!checkAdminPrivilege()) {
+      addToast('Restricted: Only Super Admin or Admin can modify institution settings.', 'error');
+      return false;
+    }
+
+    const mergedSettings = {
+      ...settings,
+      ...updatedForm
+    };
+    setSettings(mergedSettings);
+
+    const updatedOrgLocal = {
+      ...organization,
+      name: mergedSettings.name || organization.name,
+      orgNumber: mergedSettings.orgNumber || organization.orgNumber,
+      cinNumber: mergedSettings.cinNumber || organization.cinNumber,
+      taxId: mergedSettings.taxId || organization.taxId,
+      gstin: mergedSettings.taxId || organization.gstin,
+      email: mergedSettings.email || organization.email,
+      phone: mergedSettings.phone || organization.phone,
+      address: mergedSettings.address || organization.address,
+      currency: mergedSettings.currency || organization.currency,
+      currencyCode: mergedSettings.currencyCode || organization.currencyCode,
+      subname: mergedSettings.subname || organization.subname,
+      tagline: mergedSettings.tagline || organization.tagline,
+      website: mergedSettings.website || organization.website,
+      customizations: mergedSettings
+    };
+    setOrganization(updatedOrgLocal);
+
+    try {
+      const orgId = organization?.id || 1;
+      await ConvosisApi.updateOrganization(orgId, {
+        name: mergedSettings.name,
+        legal_name: mergedSettings.name,
+        org_number: mergedSettings.orgNumber,
+        cin_number: mergedSettings.cinNumber,
+        tax_id: mergedSettings.taxId,
+        email: mergedSettings.email,
+        phone: mergedSettings.phone,
+        address: mergedSettings.address,
+        currency: mergedSettings.currency,
+        currency_code: mergedSettings.currencyCode,
+        subname: mergedSettings.subname || '',
+        tagline: mergedSettings.tagline || '',
+        website: mergedSettings.website || '',
+        customizations: mergedSettings
+      });
+    } catch (err) {
+      console.warn('Backend organization settings sync notice:', err);
+    }
+
+    addToast('Organization profile & customizations saved successfully!', 'success');
+    return true;
+  };
+
+  // Student Feedback Management (local + Django API)
+  const addStudentFeedback = async (fbData) => {
+    const overall = Number(fbData.overallRating) || 5;
+    const sentiment = overall >= 4 ? 'positive' : (overall === 3 ? 'neutral' : 'needs_attention');
+    const localRecord = {
+      id: `fb-${Date.now()}`,
+      studentId: fbData.isAnonymous ? null : (fbData.studentId || null),
+      studentName: fbData.isAnonymous ? 'Anonymous Candidate' : (fbData.studentName || ''),
+      studentEmail: fbData.isAnonymous ? '' : (fbData.studentEmail || ''),
+      programTitle: fbData.programTitle || '',
+      category: fbData.category || 'general',
+      overallRating: overall,
+      instructorRating: Number(fbData.instructorRating) || overall,
+      curriculumRating: Number(fbData.curriculumRating) || overall,
+      supportRating: Number(fbData.supportRating) || overall,
+      title: fbData.title || '',
+      comments: fbData.comments || '',
+      suggestions: fbData.suggestions || '',
+      sentiment,
+      status: 'new',
+      isAnonymous: Boolean(fbData.isAnonymous),
+      adminResponse: '',
+      respondedBy: '',
+      respondedAt: null,
+      createdAt: new Date().toISOString()
+    };
+
+    try {
+      const created = await ConvosisApi.createFeedback({
+        student: fbData.isAnonymous ? null : (fbData.studentId || null),
+        student_name: localRecord.studentName,
+        student_email: localRecord.studentEmail,
+        program_title: localRecord.programTitle,
+        category: localRecord.category,
+        overall_rating: localRecord.overallRating,
+        instructor_rating: localRecord.instructorRating,
+        curriculum_rating: localRecord.curriculumRating,
+        support_rating: localRecord.supportRating,
+        title: localRecord.title,
+        comments: localRecord.comments,
+        suggestions: localRecord.suggestions,
+        sentiment: localRecord.sentiment,
+        status: 'new',
+        is_anonymous: localRecord.isAnonymous
+      });
+      const mapped = mapBackendFeedback(created);
+      setStudentFeedbacks((prev) => [mapped, ...prev]);
+      addToast('Student feedback submitted and saved!', 'success');
+      return mapped;
+    } catch (err) {
+      console.warn('Backend feedback creation fallback:', err);
+      setStudentFeedbacks((prev) => [localRecord, ...prev]);
+      addToast('Student feedback recorded locally!', 'success');
+      return localRecord;
+    }
+  };
+
+  const respondToFeedback = async (feedbackId, { adminResponse, status = 'reviewed' }) => {
+    const responder = currentUser?.fullName || currentUser?.username || 'Admin';
+    const nowIso = new Date().toISOString();
+
+    setStudentFeedbacks((prev) =>
+      prev.map((item) =>
+        item.id === feedbackId
+          ? { ...item, adminResponse, status, respondedBy: responder, respondedAt: nowIso }
+          : item
+      )
+    );
+
+    if (typeof feedbackId === 'number') {
+      try {
+        await ConvosisApi.respondToFeedback(feedbackId, {
+          admin_response: adminResponse,
+          status,
+          responded_by: responder
+        });
+      } catch (err) {
+        console.warn('Backend feedback response sync notice:', err);
+      }
+    }
+    addToast('Feedback response & status updated!', 'success');
+  };
+
+  const updateFeedbackStatus = async (feedbackId, status) => {
+    setStudentFeedbacks((prev) =>
+      prev.map((item) => (item.id === feedbackId ? { ...item, status } : item))
+    );
+    if (typeof feedbackId === 'number') {
+      try {
+        await ConvosisApi.updateFeedback(feedbackId, { status });
+      } catch (err) {
+        console.warn('Backend feedback status sync notice:', err);
+      }
+    }
+    addToast(`Feedback status updated to ${status}.`, 'info');
+  };
+
+  const deleteStudentFeedback = async (feedbackId) => {
+    setStudentFeedbacks((prev) => prev.filter((item) => item.id !== feedbackId));
+    if (typeof feedbackId === 'number') {
+      try {
+        await ConvosisApi.deleteFeedback(feedbackId);
+      } catch (err) {
+        console.warn('Backend feedback delete sync notice:', err);
+      }
+    }
+    addToast('Feedback entry removed.', 'info');
+  };
+
   return (
     <AcademyContext.Provider
       value={{
@@ -1372,10 +1670,22 @@ export function AcademyProvider({ children }) {
         activeInvoiceData,
         setActiveInvoiceData,
         openInvoice,
-        // Company Authorised Signature & Seal
+        // Company Authorised Signature & Seal & Custom Logo
         companySignature,
         updateCompanySignature,
         removeCompanySignature,
+        companyLogo,
+        updateCompanyLogo,
+        removeCompanyLogo,
+        saveOrganizationSettings,
+        // Student Feedback
+        studentFeedbacks,
+        addStudentFeedback,
+        respondToFeedback,
+        updateFeedbackStatus,
+        deleteStudentFeedback,
+        feedbackTargetStudent,
+        setFeedbackTargetStudent,
         // Fee Adjustment & Due Amount Management
         isFeeAdjustmentModalOpen,
         setIsFeeAdjustmentModalOpen,

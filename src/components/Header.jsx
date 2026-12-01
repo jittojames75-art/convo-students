@@ -78,7 +78,8 @@ export default function Header() {
     (s) => s.paymentMode === 'installment' && s.installments.some((i) => i.status === 'overdue')
   ).length;
 
-  const lowAttendanceCount = students.filter((s) => s.attendanceStats.percentage < 75).length;
+  const lowAttendanceThreshold = Number(settings?.minAttendanceThreshold) || 75;
+  const lowAttendanceCount = students.filter((s) => s.attendanceStats.percentage < lowAttendanceThreshold).length;
   const totalAlerts = overdueCount + lowAttendanceCount;
 
   // Strict RBAC: Only Super Admin or Admin can access Admin Panel
@@ -104,19 +105,21 @@ export default function Header() {
             <AcademyLogo />
 
             {/* Unique Organization Number Badge */}
-            <div 
-              onClick={copyOrgNumber}
-              className="hidden xl:flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-cyan-50/90 text-cyan-800 border border-cyan-200/90 cursor-pointer hover:bg-cyan-100/90 transition-all shadow-2xs select-none"
-              title="Click to copy unique Organization Number"
-            >
-              <Building2 className="w-3 h-3 text-cyan-600" />
-              <span>{organization?.orgNumber || 'CV-ORG-2026'}</span>
-              {copiedOrg ? (
-                <Check className="w-2.5 h-2.5 text-emerald-600" />
-              ) : (
-                <Copy className="w-2.5 h-2.5 text-slate-400 opacity-70" />
-              )}
-            </div>
+            {settings?.showOrgBadgeInHeader !== false && (
+              <div 
+                onClick={copyOrgNumber}
+                className="hidden xl:flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-cyan-50/90 text-cyan-800 border border-cyan-200/90 cursor-pointer hover:bg-cyan-100/90 transition-all shadow-2xs select-none"
+                title="Click to copy unique Organization Number"
+              >
+                <Building2 className="w-3 h-3 text-cyan-600" />
+                <span>{organization?.orgNumber || settings?.orgNumber || 'CV-ORG-2026'}</span>
+                {copiedOrg ? (
+                  <Check className="w-2.5 h-2.5 text-emerald-600" />
+                ) : (
+                  <Copy className="w-2.5 h-2.5 text-slate-400 opacity-70" />
+                )}
+              </div>
+            )}
           </div>
 
           {/* Center: Search input */}

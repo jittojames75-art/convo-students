@@ -18,7 +18,9 @@ import {
   Award,
   Trash2,
   FileText,
-  SlidersHorizontal
+  SlidersHorizontal,
+  MessageSquare,
+  Star
 } from 'lucide-react';
 import CertificateModal from './CertificateModal';
 
@@ -38,6 +40,9 @@ export default function StudentsDirectory() {
     setComposeEmailProps,
     openInvoice,
     openFeeAdjustment,
+    studentFeedbacks,
+    setFeedbackTargetStudent,
+    setActiveTab,
     addToast
   } = useAcademy();
 
@@ -377,6 +382,19 @@ export default function StudentsDirectory() {
                             <Mail className="w-3.5 h-3.5" />
                           </button>
 
+                          {settings?.feedbackEnabled !== false && (
+                            <button
+                              onClick={() => {
+                                setFeedbackTargetStudent(student);
+                                setActiveTab('feedback');
+                              }}
+                              className="p-1 rounded-md text-amber-600 hover:bg-amber-50 border border-amber-200 transition-all cursor-pointer"
+                              title="Log Student Feedback"
+                            >
+                              <MessageSquare className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+
                           <button
                             onClick={() => setSelectedStudentDetail(student)}
                             className="p-1 rounded-md text-slate-500 hover:bg-slate-100 transition-all cursor-pointer"
@@ -585,6 +603,22 @@ export default function StudentsDirectory() {
                   <Mail className="w-3.5 h-3.5 text-blue-500" />
                   <span>Send Notification</span>
                 </button>
+                {settings?.feedbackEnabled !== false && (
+                  <button
+                    onClick={() => {
+                      const stu = selectedStudentDetail;
+                      setSelectedStudentDetail(null);
+                      setFeedbackTargetStudent(stu);
+                      setActiveTab('feedback');
+                    }}
+                    className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 cursor-pointer flex items-center gap-1.5"
+                  >
+                    <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-400" />
+                    <span>
+                      Feedback ({(studentFeedbacks || []).filter((f) => f.studentId === selectedStudentDetail.id).length})
+                    </span>
+                  </button>
+                )}
                 <button
                   onClick={() => setSelectedStudentDetail(null)}
                   className="px-4 py-2 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white cursor-pointer"

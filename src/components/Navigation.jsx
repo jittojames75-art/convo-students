@@ -9,17 +9,20 @@ import {
   Mail, 
   Settings,
   ShieldCheck,
-  FileText
+  FileText,
+  MessageSquare
 } from 'lucide-react';
 
 export default function Navigation() {
-  const { activeTab, setActiveTab, students, currentUser } = useAcademy();
+  const { activeTab, setActiveTab, students, currentUser, settings, studentFeedbacks } = useAcademy();
 
   const overdueCount = students.filter(
     (s) => s.paymentMode === 'installment' && s.installments.some((i) => i.status === 'overdue')
   ).length;
 
-  const lowAttendanceCount = students.filter((s) => s.attendanceStats.percentage < 75).length;
+  const attendanceThreshold = Number(settings?.minAttendanceThreshold) || 75;
+  const lowAttendanceCount = students.filter((s) => s.attendanceStats.percentage < attendanceThreshold).length;
+  const pendingFeedbackCount = (studentFeedbacks || []).filter((f) => f.status === 'new').length;
 
   // Strict RBAC: Only Super Admin or Admin can see the Admin Panel
   const isAdminOrSuperAdmin = 
@@ -37,6 +40,16 @@ export default function Navigation() {
     { id: 'attendance', label: 'Attendance', icon: CalendarCheck, alert: lowAttendanceCount > 0 ? lowAttendanceCount : null },
     { id: 'email_automation', label: 'Email Automation', icon: Mail },
   ];
+
+  if (settings?.feedbackEnabled !== false) {
+    NAV_ITEMS.push({
+      id: 'feedback',
+      label: 'Student Feedback',
+      icon: MessageSquare,
+      badge: studentFeedbacks?.length || 0,
+      alert: pendingFeedbackCount > 0 ? pendingFeedbackCount : null
+    });
+  }
 
   // Append Admin Panel only for Super Admin or Admin
   if (isAdminOrSuperAdmin) {

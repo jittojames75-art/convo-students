@@ -9,6 +9,7 @@ import FeesManagement from './components/FeesManagement';
 import InvoicesManager from './components/InvoicesManager';
 import AttendanceTracker from './components/AttendanceTracker';
 import EmailAutomation from './components/EmailAutomation';
+import StudentFeedback from './components/StudentFeedback';
 import AdminPanel from './components/AdminPanel';
 import SettingsManager from './components/SettingsManager';
 import NewAdmissionModal from './components/NewAdmissionModal';
@@ -22,7 +23,7 @@ import LoginPage from './components/LoginPage';
 import ToastContainer from './components/ToastContainer';
 
 export default function App() {
-  const { activeTab, currentUser } = useAcademy();
+  const { activeTab, currentUser, settings } = useAcademy();
 
   const isAdminOrSuperAdmin = 
     currentUser?.role === 'Super Admin' || 
@@ -66,6 +67,7 @@ export default function App() {
         {activeTab === 'invoices' && <InvoicesManager />}
         {activeTab === 'attendance' && <AttendanceTracker />}
         {activeTab === 'email_automation' && <EmailAutomation />}
+        {activeTab === 'feedback' && (settings?.feedbackEnabled !== false ? <StudentFeedback /> : <Dashboard />)}
         {activeTab === 'admin_panel' && (isAdminOrSuperAdmin ? <AdminPanel /> : <Dashboard />)}
         {activeTab === 'settings' && <SettingsManager />}
       </main>
@@ -73,8 +75,8 @@ export default function App() {
       {/* Footer - Slim */}
       <footer className="relative z-10 py-3 text-center text-xs text-slate-500 border-t border-slate-200/80 mt-6 bg-white/60 backdrop-blur-md">
         <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-1.5">
-          <span className="font-medium">&copy; {new Date().getFullYear()} Convosis Technologies Private Limited • IT Academy & Skill Training</span>
-          <span className="text-[11px] text-cyan-800 font-semibold">Minimal Light Edition</span>
+          <span className="font-medium">&copy; {new Date().getFullYear()} {settings?.name || 'Convosis Technologies Private Limited'} • {settings?.subname || 'IT Academy & Skill Training'}</span>
+          <span className="text-[11px] text-cyan-800 font-semibold">{settings?.footerText || 'Minimal Light Edition'}</span>
         </div>
       </footer>
 

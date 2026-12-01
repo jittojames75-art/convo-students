@@ -28,10 +28,35 @@ export const INITIAL_ACADEMY_SETTINGS = {
   currencyCode: 'INR',
   baseCourseFee: 15000,
   baseInternshipFee: 15000,
+  baseDualFee: 30000,
   taxRate: 18, // 18% GST
   gstPercent: 18,
+  defaultInstallmentMonths: 3,
   website: 'https://convosis.com',
-  theme: 'theme-minimal-light'
+  theme: 'theme-minimal-light',
+  // Branding & Portal Customizations
+  brandAccent: 'cyan',
+  footerText: 'Minimal Light Edition',
+  showOrgBadgeInHeader: true,
+  // Billing, Bank & Invoice Customizations
+  invoicePrefix: 'CONV/26-27/',
+  sacCode: '999293',
+  signatoryName: 'Authorised Signatory',
+  signatoryRole: 'Authorised Signatory',
+  bankName: '',
+  accountName: 'Convosis Technologies Private Limited',
+  accountNumber: '',
+  ifscCode: '',
+  upiId: '628943139310',
+  invoiceTerms: 'The outstanding balance is payable as per the agreed programme terms. Please include the invoice number and candidate name in the payment reference.',
+  // Academic & Feedback Policies
+  minAttendanceThreshold: 75,
+  overdueGraceDays: 3,
+  autoRemindersEnabled: true,
+  feedbackEnabled: true,
+  allowAnonymousFeedback: true,
+  supportWhatsapp: '',
+  linkedinUrl: ''
 };
 
 // Official Convosis Program Templates (₹15,000 Base Fee + 18% GST = ₹17,700 Total)

@@ -1,0 +1,19 @@
+# Node and npm artefacts
+node_modules
+npm-debug.log
+
+# Python caches
+__pycache__
+*.pyc
+
+# Local env files and secrets
+backend/.env
+backend/.env.example
+
+# Build artefacts (frontend)
+public/build
+
+# OS‑specific files
+.DS_Store
+Thumbs.db
+
